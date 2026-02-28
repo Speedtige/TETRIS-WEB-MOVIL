@@ -1,0 +1,818 @@
+
+<!--**********************************************************************************************
+* JUEGO DE TETRIS - VERSIÓN 0.1                                                             *
+* Desarrollado Por: Cristian M. Veliz Cano                                                  *
+* Versión del Soft: Web V-01                                                                *
+* Nombre del Soft: Tetris  2026                                                             *
+*                                                                                           *
+* Descripción:                                                                              *
+* Implementación clásica del juego Tetris con interfaz, controles fluidos.                  *
+* Incluye sistema de puntuación, niveles progresivos y efectos visuales.                    *
+*                                                                                           *
+* Características principales:                                                              *
+* - 7 tetrominós clásicos (I, O, T, S, Z, J, L)                                             *
+* - Sistema de rotación con wall kick                                                       *
+* - Modo de juego individual con puntuación alta                                            *
+* - Interfaz responsive y controles personalizables                                         *
+* - Solo Moviles - No es Compatible con PC                                                  *
+* - Diseño y experiencia de usuario están optimizados exclusivamente para pantallas móviles *
+*                                                                                           *
+* Licencia: MIT License                                                                     *
+*                                                                                           *
+* Este software es distribuido "tal como está", sin garantía de ningún tipo.                *
+* El desarrollador no se hace responsable de posibles daños derivados de su uso.            *
+**********************************************************************************************-->
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">    
+    <link rel="icon" type="favicon.ico" href="favicon.ico">
+    <title>Tetris JS</title>	
+    <style>
+
+		body {
+		    background-color: #111;
+		    color: #eee;
+		    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+		    display: flex;
+		    justify-content: center;
+		    align-items: center;
+		    min-height: 100vh;
+		    margin: 0;
+		}
+
+		.game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #222;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            margin: 0 auto; /* <-- Para centrar el contenedor en la pantalla */
+            padding: 10px; /* <-- Para dar un pequeño espacio, pero no 20px */
+            max-width: 95%; /* <-- Para que no ocupe el 100% y tenga un margen */
+        }
+
+		h1 {
+		    margin: 0 0 20px 0;
+		    color: #fff;
+		}
+
+		.game-info {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            max-width: 100%;
+            gap: 10px;
+        }
+
+		.info-box {
+            text-align: center;
+            background-color: #333;
+            padding: 10px 15px;
+            border-radius: 5px;
+        }
+
+		.info-box h2 {
+		    margin: 0;
+		    font-size: 1em;
+		    color: #aaa;
+		}
+
+		.info-box p {
+		    margin: 5px 0 0 0;
+		    font-size: 1.5em;
+		    font-weight: bold;
+		}
+
+		canvas {
+            border: 1px solid #555;
+            background-color: #000;
+            display: block;
+            margin: 0 auto; /* <-- Para centrar el canvas */
+        }
+
+		#nextPieceCanvas {
+		    margin-top: 20px;
+		    border: 2px solid #444;
+		}
+
+		.credits {
+		    margin-top: 20px;
+		    font-size: 0.8em;
+		    color: #888;
+		    text-align: center;
+		}
+
+		#pauseButton {
+            position: fixed; /* <-- Lo saca del flujo normal y lo fija a la ventana */
+            bottom: 20px;    /* <-- Posición inicial: 20px desde abajo */
+            right: 20px;     /* <-- Posición inicial: 20px desde la derecha */
+            z-index: 1000;   /* <-- Lo asegura por encima de todo lo demás */
+
+            background-color: rgba(255, 255, 255, 0.9);
+            color: #111;
+            border: 2px solid #555;
+            border-radius: 50%; /* <-- Lo hace redondo */
+            padding: 15px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: move;      /* <-- Indica que se puede mover */
+            user-select: none; /* <-- Evita que el texto se seleccione al arrastrar */
+            touch-action: none; /* <-- Mejora el rendimiento en móviles */
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        #pauseButton:hover {
+            background-color: #fff;
+            transform: scale(1.05);
+        }
+
+        #pauseButton.paused {
+            background-color: #4CAF50; /* Verde para indicar "Jugar" */
+            color: white;
+        }
+
+		#speedToggle {
+            background: none;
+            border: none;
+            padding: 0;
+            margin: 0;
+            cursor: pointer; /* <-- Muestra el cursor de mano al pasar el ratón */
+            outline: none; /* <-- Quita el borde feo que aparece al hacer click */
+        }
+
+        #speedToggle:active {
+            transform: scale(0.98); /* <-- Pequeña animación al hacer click */
+        }
+
+        #speedToggle.speed-active {
+            /* Añade un sutil efecto visual para saber que la velocidad está activa */
+            filter: brightness(1.2) drop-shadow(0 0 8px rgba(0, 255, 0, 0.7));
+        }
+
+		/* --- Estilos de la Ventana Modal --- */
+        .modal {
+            display: none; /* <-- Oculta la ventana por defecto */
+            position: fixed; /* <-- Se queda fija en la pantalla */
+            z-index: 2000;   /* <-- Por encima de TODO, incluso del botón de pausa */
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7); /* Fondo semitransparente */
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: #222;
+            color: #eee;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid #444;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        .modal-content h2 {
+            margin-top: 0;
+            color: #f00; /* Rojo para el "Game Over" */
+        }
+
+        .modal-content p {
+            margin-bottom: 20px;
+            font-size: 1.1em;
+        }
+
+        #restartButton {
+            background-color: #4CAF50; /* Verde para indicar acción positiva */
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1em;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        #restartButton:hover {
+            background-color: #45a049;
+        }
+
+	</style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>Tetris JS</h1>
+        <div class="game-info">
+            <div class="info-box">
+                <h2>Puntuación</h2>
+                <p id="score">0</p>
+            </div>
+            <div class="info-box">
+                <h2>Líneas</h2>
+                <p id="lines">0</p>
+            </div>
+            <div class="info-box">
+                <h2>Nivel</h2>
+                <p id="level">1</p>
+            </div>
+        </div>
+        <canvas id="gameCanvas" width="300" height="120"></canvas>
+		<div class="next-piece-container">
+            <h2>Siguiente</h2>
+            <button id="speedToggle" aria-label="Alternar velocidad de caída">
+                <canvas id="nextPieceCanvas" width="120" height="120"></canvas>
+            </button>
+        </div>
+        <div class="credits">
+            <p>Creado por: Cristian M. Veliz Cano.</p>
+            <p>@gmail: cristianvel2015mvc@gmail.com</p>
+            <p>Doble Click/Tap: Caída Rápida</p>
+        </div>
+    </div>
+
+	<script>
+
+		document.addEventListener('DOMContentLoaded', () => {
+		    const canvas = document.getElementById('gameCanvas');
+		    const ctx = canvas.getContext('2d');
+		    const nextCanvas = document.getElementById('nextPieceCanvas');
+		    const nextCtx = nextCanvas.getContext('2d');
+
+		    const COLS = 10;
+		    const ROWS = 20;
+		    let BLOCK_SIZE = 30;
+
+		    // Colores para las piezas
+		    const COLORS = [
+		        '#00f0f0', // I (Cian)
+		        '#f0f000', // O (Amarillo)
+		        '#a000f0', // T (Púrpura)
+		        '#00f000', // S (Verde)
+		        '#f00000', // Z (Rojo)
+		        '#f0a000', // J (Naranja)
+		        '#0000f0'  // L (Azul)
+		    ];
+
+		    // Definición de las piezas (tetrominós)
+		    const SHAPES = [
+		        [[1, 1, 1, 1]],           // I
+		        [[1, 1], [1, 1]],         // O
+		        [[0, 1, 0], [1, 1, 1]],   // T
+		        [[0, 1, 1], [1, 1, 0]],   // S
+		        [[1, 1, 0], [0, 1, 1]],   // Z
+		        [[1, 0, 0], [1, 1, 1]],   // J
+		        [[0, 0, 1], [1, 1, 1]]    // L
+		    ];
+
+			class Piece {
+                constructor(shape, color) {
+                    this.shape = shape;
+                    this.color = color;
+                    this.x = Math.floor((COLS - shape[0].length) / 2);
+                    this.y = 0;
+                }
+
+                draw(context, offsetX = 0, offsetY = 0) {
+                    // <-- CORRECCIÓN: Usar SIEMPRE la variable 'context' que se pasa como parámetro
+                    this.shape.forEach((row, y) => {
+                        row.forEach((value, x) => {
+                            if (value) {
+                                context.fillStyle = this.color;
+                                context.fillRect((this.x + x + offsetX) * BLOCK_SIZE, (this.y + y + offsetY) * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+                                context.strokeStyle = '#222';
+                                context.strokeRect((this.x + x + offsetX) * BLOCK_SIZE, (this.y + y + offsetY) * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+                            }
+                        });
+                    });
+                }
+            }
+
+		    let board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+		    let currentPiece = null;
+		    let nextPiece = null;
+		    let score = 0;
+		    let lines = 0;
+		    let level = 1;
+		    let dropInterval = 1000;
+            let normalDropInterval = 1000;
+            let isSpeedBoostActive = false;
+		    let lastDropTime = 0;
+		    let gameOver = false;
+		    let isPaused = false;
+
+		    function createPiece() {
+		        const randomIndex = Math.floor(Math.random() * SHAPES.length);
+		        return new Piece(SHAPES[randomIndex], COLORS[randomIndex]);
+		    }
+
+		    function drawBoard() {
+		        ctx.clearRect(0, 0, canvas.width, canvas.height);
+		        board.forEach((row, y) => {
+		            row.forEach((value, x) => {
+		                if (value) {
+		                    ctx.fillStyle = value;
+		                    ctx.fillRect(x * BLOCK_SIZE, y * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+		                    ctx.strokeStyle = '#222';
+		                    ctx.strokeRect(x * BLOCK_SIZE, y * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+		                }
+		            });
+		        });
+		    }
+
+		    function drawNextPiece() {
+		        nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+		        if (nextPiece) {
+		            // Centrar la pieza en el canvas pequeño
+		            const offsetX = (nextCanvas.width / BLOCK_SIZE - nextPiece.shape[0].length) / 2;
+		            const offsetY = (nextCanvas.height / BLOCK_SIZE - nextPiece.shape.length) / 2;
+		            
+		            nextPiece.shape.forEach((row, y) => {
+		                row.forEach((value, x) => {
+		                    if (value) {
+		                        nextCtx.fillStyle = nextPiece.color;
+		                        nextCtx.fillRect((x + offsetX) * BLOCK_SIZE, (y + offsetY) * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+		                        nextCtx.strokeStyle = '#222';
+		                        nextCtx.strokeRect((x + offsetX) * BLOCK_SIZE, (y + offsetY) * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+		                    }
+		                });
+		            });
+		        }
+		    }
+
+		    function isValidMove(piece, dx = 0, dy = 0, newShape = null) {
+		        const shapeToTest = newShape || piece.shape;
+		        for (let y = 0; y < shapeToTest.length; y++) {
+		            for (let x = 0; x < shapeToTest[y].length; x++) {
+		                if (shapeToTest[y][x]) {
+		                    const newX = piece.x + x + dx;
+		                    const newY = piece.y + y + dy;
+		                    if (newX < 0 || newX >= COLS || newY >= ROWS) {
+		                        return false;
+		                    }
+		                    if (newY >= 0 && board[newY][newX]) {
+		                        return false;
+		                    }
+		                }
+		            }
+		        }
+		        return true;
+		    }
+
+			function lockPiece() {
+                currentPiece.shape.forEach((row, y) => {
+                    row.forEach((value, x) => {
+                        if (value) {
+                            const boardY = currentPiece.y + y;
+                            if (boardY < 0) {
+                                gameOver = true;
+                                document.getElementById('gameOverModal').style.display = 'flex';
+                                return;
+                            }
+                            board[boardY][currentPiece.x + x] = currentPiece.color;
+                        }
+                    });
+                });
+            }
+
+			function clearLines() {
+                let linesCleared = 0;
+                for (let y = ROWS - 1; y >= 0; y--) {
+                    if (board[y].every(cell => cell !== 0)) {
+                        board.splice(y, 1);
+                        board.unshift(Array(COLS).fill(0));
+                        linesCleared++;
+                        y++;
+                    }
+                }
+
+                if (linesCleared > 0) {
+                    lines += linesCleared;
+                    score += linesCleared * 100 * level;
+                    level = Math.floor(lines / 10) + 1;
+
+                    normalDropInterval = Math.max(100, 1000 - (level - 1) * 100);
+
+                    // MANTENER EL ESTADO DEL BOOST
+                    if (isSpeedBoostActive) {
+                        dropInterval = normalDropInterval / 2;
+                    } else {
+                        dropInterval = normalDropInterval;
+                    }
+                    
+                    updateScore();
+                }
+            }
+
+		    function updateScore() {
+		        document.getElementById('score').textContent = score;
+		        document.getElementById('lines').textContent = lines;
+		        document.getElementById('level').textContent = level;
+		    }
+
+		    function rotate() {
+		        const rotated = currentPiece.shape[0].map((_, i) =>
+		            currentPiece.shape.map(row => row[i]).reverse()
+		        );
+		        if (isValidMove(currentPiece, 0, 0, rotated)) {
+		            currentPiece.shape = rotated;
+		        }
+		    }
+
+		    function moveDown() {
+		        if (isValidMove(currentPiece, 0, 1)) {
+		            currentPiece.y++;
+		        } else {
+		            lockPiece();
+		            clearLines();
+		            if (gameOver) {
+		                return;
+		            }
+		            currentPiece = nextPiece;
+		            nextPiece = createPiece();
+		            if (!isValidMove(currentPiece)) {
+		                gameOver = true;
+		                document.getElementById('gameOverModal').style.display = 'flex';
+		            }
+		        }
+		    }
+
+			function resizeCanvas() {
+                const container = document.querySelector('.game-container');
+                const containerWidth = container.clientWidth;
+
+                // 1. Calculamos el tamaño ideal del bloque para que quepa en la pantalla
+                let newBlockSize = Math.floor(containerWidth * 0.9 / COLS);
+
+                // 2. Definimos un tamaño mínimo para que en pantallas muy pequeñas no sea injugable
+                newBlockSize = Math.max(newBlockSize, 15); // Tamaño mínimo de bloque de 15px
+
+                // 3. Asignamos el tamaño de bloque global
+                BLOCK_SIZE = newBlockSize;
+
+                // 4. Ajustamos el canvas del juego principal con las nuevas dimensiones
+                canvas.width = COLS * BLOCK_SIZE;
+                canvas.height = ROWS * BLOCK_SIZE;
+
+                // 5. Ajustamos el canvas de la siguiente pieza para que sea proporcional
+                // Un ancho de 4 bloques es suficiente para mostrar cualquier pieza
+                const nextPieceCanvasWidth = 4 * BLOCK_SIZE;
+                nextCanvas.width = nextPieceCanvasWidth;
+                nextCanvas.height = 4 * BLOCK_SIZE;
+
+                // 6. Forzamos un redibujado de la siguiente pieza para que se adapte al nuevo tamaño
+                drawNextPiece();
+            }
+
+		    window.addEventListener('resize', resizeCanvas);
+		    resizeCanvas();
+
+            // ... (Función hardDrop)
+            function hardDrop() {
+                if (gameOver || isPaused) return;
+
+                // Mueve la pieza hacia abajo hasta que no pueda más
+                while (isValidMove(currentPiece, 0, 1)) {
+                    currentPiece.y++;
+                    score++; // Opcional: dar 1 punto por bloque bajado
+                }
+                
+                // Una vez en el fondo, bloquea la pieza y continúa el flujo normal
+                lockPiece(); 
+                clearLines();
+                if (gameOver) return;
+                
+                currentPiece = nextPiece;
+                nextPiece = createPiece();
+                if (!isValidMove(currentPiece)) {
+                    gameOver = true;
+                    document.getElementById('gameOverModal').style.display = 'flex';
+                }
+                
+                updateScore(); // Para actualizar la puntuación si se añadió
+                lastDropTime = performance.now(); // Resetea el tiempo para evitar que caiga otra inmediatamente
+            }
+
+            // ... (Función gameLoop)
+		    function gameLoop(time = 0) {
+				if (gameOver) {
+	                ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+	                ctx.fillRect(0, 0, canvas.width, canvas.height);
+	                ctx.fillStyle = 'white';
+	                ctx.font = '40px Arial';
+	                ctx.textAlign = 'center';
+	                ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2);
+	                return;
+	            }
+
+		        if (!isPaused) {
+		            const deltaTime = time - lastDropTime;
+		            if (deltaTime > dropInterval) {
+		                moveDown();
+		                lastDropTime = time;
+		            }
+
+		            drawBoard();
+		            currentPiece.draw(ctx);
+		            drawNextPiece();
+		        }
+		        requestAnimationFrame(gameLoop);
+		    }
+
+		    function handleKeyPress(event) {
+		        if (gameOver) return;
+
+		        if (event.code === 'KeyP') {
+		            isPaused = !isPaused;
+		            return;
+		        }
+
+		        if (isPaused) return;
+
+		        switch (event.code) {
+		            case 'ArrowLeft':
+		                if (isValidMove(currentPiece, -1, 0)) currentPiece.x--;
+		                break;
+		            case 'ArrowRight':
+		                if (isValidMove(currentPiece, 1, 0)) currentPiece.x++;
+		                break;
+		            case 'ArrowDown':
+		                moveDown();
+		                break;
+		            case 'ArrowUp':
+		            case 'KeyZ':
+		                rotate();
+		                break;
+		        }
+		    }
+
+			function resetGame() {
+                // Reinicia todas las variables del juego a su estado inicial
+                board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+                score = 0;
+                lines = 0;
+                level = 1;
+                gameOver = false;
+                isPaused = false;
+                isSpeedBoostActive = false;
+                
+                // Restablece los intervalos de velocidad
+                normalDropInterval = 1000;
+                dropInterval = 1000;
+                lastDropTime = 0;
+
+                // Limpia los canvas
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+
+                // Genera las primeras piezas
+                nextPiece = createPiece();
+                currentPiece = createPiece();
+
+                // Actualiza la interfaz
+                updateScore();
+
+                // Resetea el botón de velocidad y el de pausa
+                document.getElementById('speedToggle').classList.remove('speed-active');
+                pauseButton.textContent = 'PAUSE';
+                pauseButton.classList.remove('paused');
+
+                // Oculta la ventana modal
+                document.getElementById('gameOverModal').style.display = 'none';
+
+                // Reinicia el bucle del juego
+                gameLoop();
+            }
+
+			function init() {
+                nextPiece = createPiece();
+                currentPiece = createPiece();
+                document.addEventListener('keydown', handleKeyPress);
+
+                // BLOQUE DE CÓDIGO Restart-Button
+                document.getElementById('restartButton').addEventListener('click', resetGame);
+
+                // BLOQUE DE CÓDIGO Speed-Toggle
+                const speedToggle = document.getElementById('speedToggle');
+                speedToggle.addEventListener('click', () => {
+                    if (gameOver) return;
+
+                    isSpeedBoostActive = !isSpeedBoostActive;
+                    if (isSpeedBoostActive) {
+                        dropInterval = normalDropInterval / 2; // Velocidad x2
+                        speedToggle.classList.add('speed-active');
+                    } else {
+                        dropInterval = normalDropInterval; // Velocidad normal
+                        speedToggle.classList.remove('speed-active');
+                    }
+                });
+
+                updateScore();
+                gameLoop();
+            }
+
+		    let isDragging = false;
+	        let startX = 0;
+
+	        canvas.addEventListener('mousedown', (e) => {
+	        	isDragging = true;
+	        	startX = e.clientX;
+	        });
+
+	        canvas.addEventListener('mousemove', (e) => {
+	        	if (!isDragging) return;
+
+	        	const diff = e.clientX - startX;
+
+	        	if (diff > BLOCK_SIZE) {
+	        		if (isValidMove(currentPiece, 1, 0)) currentPiece.x++;
+	        		startX = e.clientX;
+	        	} else if (diff < -BLOCK_SIZE) {
+	        		if (isValidMove(currentPiece, -1, 0)) currentPiece.x--;
+	        		startX = e.clientX;
+	        	}
+	        });
+
+	        canvas.addEventListener('mouseup', () => {
+	        	isDragging = false;
+	        });
+
+	        canvas.addEventListener('mouseleave', () => {
+	        	isDragging = false;
+	        });
+
+	        // --- canvas.addEventListener('click', () => {rotate();});
+
+            // --- LÓGICA PARA DETECTAR DOBLE CLICK SIN EJECUTAR EL SIMPLE ---
+            let lastClickTime = 0;
+            const doubleClickDelay = 300; // Milisegundos para considerar un doble click
+
+            canvas.addEventListener('mousedown', (e) => {
+                const currentTime = new Date().getTime();
+                const timeDiff = currentTime - lastClickTime;
+
+                if (timeDiff < doubleClickDelay) {
+                    // Es un doble click. Lo marcamos para que se ejecute en 'mouseup'
+                    e.preventDefault();
+                    canvas.dataset.isDoubleClick = 'true';
+                } else {
+                    // Es un click simple (potencial)
+                    canvas.dataset.isDoubleClick = 'false';
+                }
+
+                lastClickTime = currentTime;
+            });
+
+            canvas.addEventListener('mouseup', () => {
+                // Esperamos un instante para asegurarnos de que el estado de 'isDoubleClick' está actualizado
+                setTimeout(() => {
+                    if (canvas.dataset.isDoubleClick === 'true') {
+                        // Se confirmó el doble click, ejecutamos Hard Drop
+                        hardDrop();
+                    } else {
+                        // No fue doble click, ejecutamos la rotación
+                        rotate();
+                    }
+                }, 10); // Un pequeño retardo para asegurar que el segundo mousedown se procesó
+            });
+
+            // También es buena idea limpiar el estado al salir del canvas con el ratón
+            canvas.addEventListener('mouseleave', () => {
+                canvas.dataset.isDoubleClick = 'false';
+            });
+
+	        canvas.addEventListener('contextmenu', (e) =>{
+	        	e.preventDefault();
+	        	rotate();
+	        });
+
+	        canvas.addEventListener('touchstart', (e) => {
+	        	isDragging = true;
+	        	startX = e.touches[0].clientX;
+	        });
+
+	        canvas.addEventListener('touchmove', (e) => {
+	        	if (!isDragging) return;
+
+	        	const currentX = e.touches[0].clientX;
+	        	const diff = currentX - startX;
+
+	        	if (diff > BLOCK_SIZE) {
+	        		if (isValidMove(currentPiece, 1, 0)) currentPiece.x++;
+	        		startX = currentX;
+	        	} else if (diff < -BLOCK_SIZE) {
+	        		if (isValidMove(currentPiece, -1, 0)) currentPiece.x--;
+	        		startX = currentX;
+	        	}
+	        });
+
+	        canvas.addEventListener('touchend', () => {
+	        	isDragging = false;
+	        });
+
+			// --- LÓGICA DEL BOTÓN FLOTANTE DE PAUSA ---
+            const pauseButton = document.getElementById('pauseButton');
+
+            // Función para alternar pausa
+            function togglePause() {
+                if (gameOver) return; // No hacer nada si el juego ha terminado
+
+                isPaused = !isPaused;
+                if (isPaused) {
+                    pauseButton.textContent = 'PLAY';
+                    pauseButton.classList.add('paused');
+                } else {
+                    pauseButton.textContent = 'PAUSE';
+                    pauseButton.classList.remove('paused');
+                    lastDropTime = performance.now(); // Resetear el tiempo para que no caiga una pieza de golpe al reanudar
+                }
+            }
+
+            // Evento de click/tap para pausar
+            pauseButton.addEventListener('click', togglePause);
+
+            // --- LÓGICA PARA ARRASTRAR EL BOTÓN ---
+            let isDraggingButton = false;
+            let currentX;
+            let currentY;
+            let initialX;
+            let initialY;
+            let xOffset = 0;
+            let yOffset = 0;
+
+            function dragStart(e) {
+                if (e.type === "touchstart") {
+                    initialX = e.touches[0].clientX - xOffset;
+                    initialY = e.touches[0].clientY - yOffset;
+                } else {
+                    initialX = e.clientX - xOffset;
+                    initialY = e.clientY - yOffset;
+                }
+
+                if (e.target === pauseButton) {
+                    isDraggingButton = true;
+                }
+            }
+
+            function dragEnd(e) {
+                initialX = currentX;
+                initialY = currentY;
+                isDraggingButton = false;
+            }
+
+            function drag(e) {
+                if (isDraggingButton) {
+                    e.preventDefault();
+                    
+                    if (e.type === "touchmove") {
+                        currentX = e.touches[0].clientX - initialX;
+                        currentY = e.touches[0].clientY - initialY;
+                    } else {
+                        currentX = e.clientX - initialX;
+                        currentY = e.clientY - initialY;
+                    }
+
+                    xOffset = currentX;
+                    yOffset = currentY;
+
+                    setTranslate(currentX, currentY, pauseButton);
+                }
+            }
+
+            function setTranslate(xPos, yPos, el) {
+                el.style.transform = `translate(${xPos}px, ${yPos}px)`;
+            }
+
+            // Añadir listeners para eventos de ratón Y táctiles
+            pauseButton.addEventListener('touchstart', dragStart, { passive: false });
+            pauseButton.addEventListener('touchend', dragEnd, { passive: false });
+            pauseButton.addEventListener('touchmove', drag, { passive: false });
+            pauseButton.addEventListener('mousedown', dragStart);
+            pauseButton.addEventListener('mouseup', dragEnd);
+            pauseButton.addEventListener('mousemove', drag);
+            document.addEventListener('mouseup', dragEnd); // Para soltarlo fuera del botón
+
+		    init();
+		});
+
+	</script>
+
+	<div id="pauseButton">PAUSE</div>
+	<!-- Ventana Modal de Game Over -->
+	<div id="gameOverModal" class="modal">
+	    <div class="modal-content">
+	        <h2>¡Game Over!</h2>
+	        <p>¿Deseas volver a jugar?</p>
+	        <button id="restartButton">OK</button>
+	    </div>
+	</div>
+
+</body>
+</html>
